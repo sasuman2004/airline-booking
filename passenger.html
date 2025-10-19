@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1">
+	<link rel="icon" href="images/airplane.png">
+	<title>Passenger | SkyFly Airlines</title>
+	<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+	<header>SkyFly Airlines</header>
+
+	<div class="progress">
+		<div class="step completed">
+			<div class="circle">1</div>
+			Booking
+		</div>
+		<div class="step completed">
+			<div class="circle">2</div>
+			Flight
+		</div>
+		<div class="step active" aria-current="step">
+			<div class="circle">3</div>
+			Passenger
+		</div>
+		<div class="step">
+			<div class="circle">4</div>
+			Summary
+		</div>
+	</div>
+
+	<div class="container">
+		<div class="card passenger">
+			<h1>Passenger Details</h1>
+
+			<form id="passengerForm" novalidate>
+				<div id="passengerFields"></div>
+				<div class="form-actions">
+					<button type="submit" id="submitBtn" class="continue-btn">Submit & Continue</button>
+				</div>
+			</form>
+
+		</div>
+	</div>
+
+		<script>
+			document.addEventListener('DOMContentLoaded', function () {
+				const form = document.getElementById('passengerForm');
+				const passengerFields = document.getElementById('passengerFields');
+
+				function readJSON(key){ try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch(e){ return null; } }
+				const searchData = readJSON('searchData') || {};
+				const pax = Math.max(1, Number(searchData.passengers) || 1);
+
+				// Build N passenger fieldsets
+				function makePassengerField(index){
+					const wrapper = document.createElement('div');
+					wrapper.className = 'passenger-block';
+					wrapper.style.marginTop = '12px';
+					wrapper.innerHTML = `
+						<h3 style="margin:4px 0">Passenger ${index + 1}</h3>
+						<label for="fullName_${index}">Full name</label>
+						<input type="text" id="fullName_${index}" name="fullName_${index}" required placeholder="e.g. Jane Doe" />
+
+						<label for="age_${index}">Age</label>
+						<input type="number" id="age_${index}" name="age_${index}" required min="0" max="120" placeholder="e.g. 34" />
+
+						<label for="gender_${index}">Gender</label>
+						<select id="gender_${index}" name="gender_${index}" required>
+							<option value="">Choose...</option>
+							<option>Female</option>
+							<option>Male</option>
+							<option>Non-binary</option>
+							<option>Prefer not to say</option>
+						</select>
+
+						<label for="contact_${index}">Contact (email or phone)</label>
+						<input type="text" id="contact_${index}" name="contact_${index}" required placeholder="email@example.com or +123456789" />
+					`;
+					return wrapper;
+				}
+
+				// render fields
+				for (let i=0;i<pax;i++){
+					passengerFields.appendChild(makePassengerField(i));
+				}
+
+				function clearValidityForIndex(i){
+					['fullName','age','gender','contact'].forEach(k=>{
+						const el = document.getElementById(k + '_' + i);
+						if (el){ try { el.setCustomValidity(''); } catch(e) {} }
+					});
+				}
+
+				function validateAndReport(){
+					for (let i=0;i<pax;i++){
+						clearValidityForIndex(i);
+
+						const full = document.getElementById('fullName_' + i);
+						const ageEl = document.getElementById('age_' + i);
+						const genderEl = document.getElementById('gender_' + i);
+						const contactEl = document.getElementById('contact_' + i);
+
+						if (!full || !ageEl || !genderEl || !contactEl) continue;
+
+						if (!full.value || !full.value.trim()){
+							full.setCustomValidity('Please enter the passenger full name.');
+							full.reportValidity(); full.focus(); return false;
+						}
+
+						const ageVal = Number(ageEl.value);
+						if (!ageEl.value){ ageEl.setCustomValidity('Please enter the passenger age.'); ageEl.reportValidity(); ageEl.focus(); return false; }
+						if (!Number.isInteger(ageVal) || ageVal <= 0 || ageVal > 120){ ageEl.setCustomValidity('Enter a valid age between 1 and 120.'); ageEl.reportValidity(); ageEl.focus(); return false; }
+
+						if (!genderEl.value){ genderEl.setCustomValidity('Please select a gender option.'); genderEl.reportValidity(); genderEl.focus(); return false; }
+
+						if (!contactEl.value || !contactEl.value.trim()){ contactEl.setCustomValidity('Please enter a contact email or phone.'); contactEl.reportValidity(); contactEl.focus(); return false; }
+						const v = contactEl.value.trim();
+						const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+						const phoneRe = /^[+]?[(]?[0-9]{1,4}[)]?[0-9 \-()]{5,20}$/;
+						if (!emailRe.test(v) && !phoneRe.test(v)){ contactEl.setCustomValidity('Enter a valid email or phone number.'); contactEl.reportValidity(); contactEl.focus(); return false; }
+					}
+					return true;
+				}
+
+				form.addEventListener('submit', function(e){
+					e.preventDefault();
+					if (!validateAndReport()) return;
+
+					const passengers = [];
+					for (let i=0;i<pax;i++){
+						const full = document.getElementById('fullName_' + i).value.trim();
+						const ageVal = Number(document.getElementById('age_' + i).value);
+						const genderVal = document.getElementById('gender_' + i).value;
+						const contactVal = document.getElementById('contact_' + i).value.trim();
+						passengers.push({ fullName: full, age: ageVal, gender: genderVal, contact: contactVal });
+					}
+
+					try{
+						if (passengers.length === 1) localStorage.setItem('passenger', JSON.stringify(passengers[0]));
+						else localStorage.setItem('passenger', JSON.stringify(passengers));
+					} catch(err){ console.warn('Could not save passenger to localStorage', err); }
+
+					window.location.href = 'summary.html';
+				});
+
+
+			});
+		</script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="images/airplane.png">
+  <title>Flight Selection | SkyFly Airlines</title>
+    <link rel="stylesheet" href="css/styles.css">
+    </head>
+    <body>
+    <header>SkyFly Airlines</header>
+
+    <div class="progress">
+        <div class="step completed">
+        <div class="circle">1</div>
+        Booking
+        </div>
+        <div class="step active" aria-current="step">
+        <div class="circle">2</div>
+        Flight
+        </div>
+        <div class="step">
+        <div class="circle">3</div>
+        Passenger
+        </div>
+        <div class="step">
+        <div class="circle">4</div>
+        Summary
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>Available Flights</h1>
+        <div id="searchSummary" class="card"></div>
+
+        <div id="roundContainer" style="display:none;">
+        <h2>Round Trip Options</h2>
+        <div class="grid">
+            <div class="card">
+            <h3>Depart Schedules</h3>
+            <div id="departList"></div>
+            </div>
+            <div class="card">
+            <h3>Return Schedules</h3>
+            <div id="returnList"></div>
+            </div>
+        </div>
+        </div>
+
+        <div id="onewayContainer" style="display:none;">
+        <h2>Depart Date — available schedules <span id="onewayDate" style="font-weight:normal"></span></h2>
+        <div class="card">
+            <div id="onewayList"></div>
+        </div>
+        </div>
+
+                <div class="actions">
+                    <button id="backBtn" class="secondary">Back to Booking</button>
+                </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+        // read the search from booking page
+        const searchData = JSON.parse(localStorage.getItem('searchData') || '{}');
+        const summaryEl = document.getElementById('searchSummary');
+
+        function fmtDate(dStr) { if (!dStr) return ''; const d = new Date(dStr + 'T00:00:00'); return d.toLocaleDateString(); }
+
+        if (!searchData || !searchData.from) {
+            summaryEl.innerHTML = '<p>No search found. Please go back and enter booking details.</p>';
+            return; 
+        }
+
+        summaryEl.innerHTML = `
+            <strong>From:</strong> ${searchData.from || '-'} &nbsp;
+            <strong>To:</strong> ${searchData.to || '-'}<br>
+            <strong>Trip:</strong> ${searchData.tripType || '-'} &nbsp;
+            <strong>Depart:</strong> ${fmtDate(searchData.departDate)} &nbsp;
+            <strong>Return:</strong> ${fmtDate(searchData.returnDate)} &nbsp;
+            <strong>Passengers:</strong> ${searchData.passengers || 1}
+        `;
+
+        function readJSON(key) { 
+            try { 
+                return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { 
+                    return null;
+            } 
+            }
+
+        (function clearStaleSelections(){
+            try {
+            const selDep = readJSON('selectedDepart');
+            const selRet = readJSON('selectedReturn');
+            if (selDep && (selDep.departDate !== searchData.departDate || selDep.destination !== searchData.to)) localStorage.removeItem('selectedDepart');
+            if (selRet && (selRet.departDate !== (searchData.returnDate || searchData.departDate) || selRet.destination !== searchData.to)) localStorage.removeItem('selectedReturn');
+            } catch (e) { localStorage.removeItem('selectedDepart'); localStorage.removeItem('selectedReturn'); }
+        })();
+
+        let selectedDepart = null;
+        let selectedReturn = null;
+        try { selectedDepart = readJSON('selectedDepart'); selectedReturn = readJSON('selectedReturn'); } catch (e) { selectedDepart = null; selectedReturn = null; }
+
+        function makeFlight(flightNoPrefix, idx, baseDate, origin, dest, departTime, durationHours, price, seats, fareType) {
+            const flightNo = `${flightNoPrefix} ${500 + idx}`;
+            const departDate = baseDate;
+            const arrive = new Date(baseDate + 'T' + departTime);
+            arrive.setHours(arrive.getHours() + durationHours);
+            const arriveStr = arrive.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+            return { flightNo, departDate, departTime, arrive: arriveStr, origin: origin, destination: dest, price, seats, duration: durationHours + 'h', fareType };
+        }
+
+        const dest = searchData.to || 'Destination';
+        const departDate = searchData.departDate || new Date().toISOString().slice(0,10);
+        const returnDate = searchData.returnDate || '';
+
+    const oneWaySchedules = [ makeFlight('5J',1,departDate, searchData.from, dest,'06:30',3.5,120,10,'Promo Fare'), makeFlight('5J',2,departDate, searchData.from, dest,'11:15',2.25,150,8,''), makeFlight('5J',3,departDate, searchData.from, dest,'18:45',4,180,12,'Promo Fare') ];
+    const roundDepartSchedules = [ makeFlight('RF',11,departDate, searchData.from, dest,'07:00',3,110,6,''), makeFlight('RF',12,departDate, searchData.from, dest,'13:30',2.5,160,4,'Promo Fare'), makeFlight('RF',13,departDate, searchData.from, dest,'20:00',3.75,200,9,'') ];
+    const roundReturnSchedules = [ makeFlight('RF',21,returnDate || departDate, dest, searchData.from,'09:00',3,120,6,''), makeFlight('RF',22,returnDate || departDate, dest, searchData.from,'15:45',2.5,170,5,'Promo Fare'), makeFlight('RF',23,returnDate || departDate, dest, searchData.from,'21:30',3.25,210,10,'') ];
+
+        function renderFlightItem(f) {
+            const el = document.createElement('div');
+            el.className = 'flight';
+            el.innerHTML = `    
+            <div class="left">
+                <div class="title">${f.flightNo} <span class="fare-badge">${f.fareType || 'Standard'}</span></div>
+                <div class="meta">${fmtDate(f.departDate)} ${f.departTime} • ${f.duration}</div>
+                <div class="meta">From: ${f.origin || (searchData.from || '-')} • To: ${f.destination}</div>
+                <div class="seats">Seats: ${f.seats}</div>
+            </div>
+            <div class="right">
+                <div class="price">$${Number(f.price).toFixed(2)}</div>
+                <button class="select-cta" data-flight='${encodeURIComponent(JSON.stringify(f))}'>Select</button>
+            </div>
+            `;
+            return el;
+        }
+
+        function wireSelectButtons(container, isOneWay, leg) {
+            // buttons use class .select-cta in the card markup
+            container.querySelectorAll('.select-cta').forEach(btn => btn.addEventListener('click', () => handleSelect(btn, container, isOneWay, leg)));
+        }
+
+        function handleSelect(btn, container, isOneWay, leg) {
+            const raw = btn.getAttribute('data-flight');
+            let f;
+            try { f = JSON.parse(decodeURIComponent(raw)); } catch (err) { console.error('Failed to parse flight data', err); alert('An error occurred reading flight data. See console for details.'); return; }
+            const selected = Object.assign({}, f, { tripType: searchData.tripType, from: searchData.from });
+
+            // visual selection
+            container.querySelectorAll('.flight').forEach(el => el.classList.remove('selected'));
+            const card = btn.closest('.flight');
+            card.classList.add('selected');
+
+            if (isOneWay) {
+            window._onewaySelection = selected;
+            ensureOneWayContinueVisible(true);
+            return;
+            }
+
+            if (leg === 'depart') { selectedDepart = selected; localStorage.setItem('selectedDepart', JSON.stringify(selectedDepart)); document.getElementById('status').textContent = 'Depart selected: ' + selected.flightNo; }
+            else if (leg === 'return') { selectedReturn = selected; localStorage.setItem('selectedReturn', JSON.stringify(selectedReturn)); document.getElementById('status').textContent = 'Return selected: ' + selected.flightNo; }
+
+            if (typeof updateRoundStatus === 'function') updateRoundStatus();
+        }
+
+        if (searchData.tripType === 'round') {
+            document.getElementById('roundContainer').style.display = 'block';
+            const dList = document.getElementById('departList');
+            const rList = document.getElementById('returnList');
+            roundDepartSchedules.forEach(f => dList.appendChild(renderFlightItem(f)));
+            roundReturnSchedules.forEach(f => rList.appendChild(renderFlightItem(f)));
+            wireSelectButtons(dList, false, 'depart');
+            wireSelectButtons(rList, false, 'return');
+
+            // add status and continue UI for round-trip
+            const roundCard = document.createElement('div');
+            roundCard.className = 'card'; 
+            roundCard.style.marginTop = '12px';
+            // status and continue button are placed in a single flex row so the button aligns horizontally with the status text
+            roundCard.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><div id="status">Choose depart and return flights.</div><div class="continue-row"><button id="continueBtn" class="continue-btn" style="display:none" disabled>Continue</button></div></div>';
+            document.getElementById('roundContainer').appendChild(roundCard);
+
+            const continueBtn = document.getElementById('continueBtn');
+            continueBtn.style.display = (selectedDepart && selectedReturn) ? 'inline-block' : 'none';
+            continueBtn.disabled = !(selectedDepart && selectedReturn);
+            document.getElementById('status').textContent = selectedDepart && selectedReturn ? 'Both legs selected. Click Continue.' : 'Choose depart and return flights.';
+
+            window.updateRoundStatus = function() {
+                if (selectedDepart && selectedReturn) { document.getElementById('status').textContent = 'Both legs selected. Click Continue.'; continueBtn.style.display = 'inline-block'; continueBtn.disabled = false; }
+                else if (selectedDepart) { document.getElementById('status').textContent = 'Depart selected. Please select return.'; continueBtn.style.display = 'none'; continueBtn.disabled = true; }
+                else if (selectedReturn) { document.getElementById('status').textContent = 'Return selected. Please select depart.'; continueBtn.style.display = 'none'; continueBtn.disabled = true; }
+                else { document.getElementById('status').textContent = 'Choose depart and return flights.'; continueBtn.style.display = 'none'; continueBtn.disabled = true; }
+            };
+
+            continueBtn.addEventListener('click', () => {
+            if (!selectedDepart || !selectedReturn) { alert('Please select both legs before continuing.'); return; }
+                const combined = { depart: selectedDepart, ret: selectedReturn };
+                localStorage.setItem('selectedFlight', JSON.stringify(combined));
+                window.location.href = 'passenger.html';
+            });
+        } else {
+            // one-way flow: show list and a clear Continue button
+            document.getElementById('onewayContainer').style.display = 'block';
+            document.getElementById('onewayDate').textContent = fmtDate(departDate);
+            const oList = document.getElementById('onewayList');
+
+            // ensureOneWayContinueVisible placeholder so clicks before the continue area is created don't throw
+            if (typeof window.ensureOneWayContinueVisible !== 'function') window.ensureOneWayContinueVisible = function(enabled) { /* noop until button exists */ };
+
+            oneWaySchedules.forEach(f => oList.appendChild(renderFlightItem(f)));
+            wireSelectButtons(oList, true);
+
+            // add continue area for one-way (created after wiring listeners)
+            const contRow = document.createElement('div');
+            contRow.className = 'continue-row';
+            contRow.innerHTML = '<button id="onewayContinue" class="continue-btn" disabled>Continue</button>';
+            document.getElementById('onewayContainer').appendChild(contRow);
+            const onewayContinue = document.getElementById('onewayContinue');
+
+            // override the placeholder with the real handler now the element exists
+            window.ensureOneWayContinueVisible = function(enabled) { onewayContinue.disabled = !enabled; };
+
+            onewayContinue.addEventListener('click', function(){
+            const sel = window._onewaySelection || readJSON('selectedFlight');
+            if (!sel) { alert('Please select a flight before continuing.'); return; }
+            localStorage.setItem('selectedFlight', JSON.stringify(sel));
+            window.location.href = 'passenger.html';
+            });
+        }
+
+        document.getElementById('backBtn').addEventListener('click', () => { window.location.href = 'booking.html'; });
+        });
+    </script>
+</body>
+</html>

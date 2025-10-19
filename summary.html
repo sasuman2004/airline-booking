@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="images/airplane.png">
+  <title>Summary | SkyFly Airlines</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header>SkyFly Airlines</header>
+
+  <div class="progress">
+    <div class="step completed"><div class="circle">1</div>Booking</div>
+    <div class="step completed"><div class="circle">2</div>Flight</div>
+    <div class="step completed"><div class="circle">3</div>Passenger</div>
+    <div class="step active"><div class="circle">4</div>Summary</div>
+  </div>
+
+  <div class="container">
+  <div class="card form">
+      <h1>Booking Summary</h1>
+
+      <div id="bookingSection" class="section">
+        <h3>Search / Booking</h3>
+        <div id="bookingInfo" class="meta">Loading booking details…</div>
+      </div>
+
+      <div id="flightSection" class="section">
+        <h3>Selected Flight(s)</h3>
+        <div id="flightInfo" class="meta">Loading selected flight…</div>
+      </div>
+
+      <div id="passengerSection" class="section">
+        <h3>Passenger</h3>
+        <div id="passengerInfo" class="meta">Loading passenger details…</div>
+      </div>
+
+      <div id="priceSection" class="section">
+        <div class="row"><div class="meta">Total price</div><div id="totalPrice" class="total">--</div></div>
+      </div>
+
+      <div class="form-actions">
+        <button id="bookBtn" class="continue-btn">Book Now</button>
+        <button id="backBtn" class="secondary">Back</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Read data from localStorage and render the summary.
+    document.addEventListener('DOMContentLoaded', function () {
+      const bookingInfo = document.getElementById('bookingInfo');
+      const flightInfo = document.getElementById('flightInfo');
+      const passengerInfo = document.getElementById('passengerInfo');
+      const totalPriceEl = document.getElementById('totalPrice');
+      const bookBtn = document.getElementById('bookBtn');
+      const backBtn = document.getElementById('backBtn');
+
+      // Helper to safely parse JSON
+      function readJSON(key){ try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
+
+      const searchData = readJSON('searchData') || {};
+      const passenger = readJSON('passenger');
+      let selected = readJSON('selectedFlight');
+
+      const selDep = readJSON('selectedDepart');
+      const selRet = readJSON('selectedReturn');
+      if (!selected && selDep && selRet) {
+        selected = { depart: selDep, ret: selRet };
+      }
+
+      bookingInfo.innerHTML = `
+        <div><strong>From:</strong> ${searchData.from || '-'}</div>
+        <div><strong>To:</strong> ${searchData.to || '-'}</div>
+        <div><strong>Trip:</strong> ${searchData.tripType || '-'}</div>
+        <div><strong>Depart:</strong> ${searchData.departDate || '-'} &nbsp; <strong>Return:</strong> ${searchData.returnDate || '-'}</div>
+        <div><strong>Passengers:</strong> ${searchData.passengers || 1}</div>
+      `;
+
+
+      // Render flight(s)
+      function renderFlight(f){
+    if (!f) return '<div class="meta">No flight selected.</div>';
+    const flightNo = (f.flightNo || f.flight || '-');
+    const date = (f.departDate || '-');
+    const time = (f.departTime || '-');
+    const dest = (f.destination || '-');
+    const dur = (f.duration || '-');
+    const price = (typeof f.price === 'number') ? f.price : Number(f.price) || 0;
+    const fare = (f.fareType || 'Standard');
+        return `
+          <div class="flight-item">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div><strong>${flightNo}</strong> <span class="meta">(${fare})</span></div>
+              <div class="meta">$${price.toFixed(2)}</div>
+            </div>
+            <div class="meta">${date} ${time} &nbsp; → ${dur}</div>
+            <div class="meta">To: ${dest}</div>
+          </div>
+        `;
+      }
+
+      // Determine type: round-trip if selected has depart & ret
+      let subtotal = 0;
+      if (!selected) {
+        flightInfo.innerHTML = '<div class="meta">No flight selected. Please go back and choose a flight.</div>';
+      } else if (selected.depart && selected.ret) {
+        // round-trip combined
+        flightInfo.innerHTML = renderFlight(selected.depart) + renderFlight(selected.ret);
+        const p1 = Number(selected.depart.price) || 0;
+        const p2 = Number(selected.ret.price) || 0;
+        subtotal = p1 + p2;
+      } else {
+        // one-way
+        flightInfo.innerHTML = renderFlight(selected);
+        subtotal = Number((selected && (selected.price || selected.fare || 0))) || 0;
+      }
+
+      const pax = Number(searchData.passengers) || 1;
+      const total = subtotal * pax;
+      totalPriceEl.textContent = isFinite(total) ? '$' + total.toFixed(2) : '--';
+
+      // Render passenger(s) — support both single object and array
+      if (!passenger) {
+        passengerInfo.innerHTML = '<div class="meta">No passenger details found. Please add passenger information.</div>';
+      } else if (Array.isArray(passenger)) {
+        passengerInfo.innerHTML = passenger.map((p, idx) => `
+          <div style="margin-top:8px"><strong>Passenger ${idx+1}: ${p.fullName || '-'}</strong></div>
+          <div class="meta">Age: ${p.age || '-'} &nbsp; Gender: ${p.gender || '-'}</div>
+          <div class="meta">Contact: ${p.contact || '-'}</div>
+        `).join('');
+      } else {
+        passengerInfo.innerHTML = `
+          <div><strong>${passenger.fullName || '-'}</strong></div>
+          <div class="meta">Age: ${passenger.age || '-'} &nbsp; Gender: ${passenger.gender || '-'}</div>
+          <div class="meta">Contact: ${passenger.contact || '-'}</div>
+        `;
+      }
+
+      // Book now handler
+      bookBtn.addEventListener('click', function (){
+        if (!selected) { alert('Please select a flight before booking.'); window.location.href = 'flight.html'; return; }
+        if (!passenger) { alert('Please provide passenger details before booking.'); window.location.href = 'passenger.html'; return; }
+
+        // create a simple booking confirmation object
+        const bookingId = 'BK' + Date.now().toString(36).toUpperCase();
+        const confirmation = {
+          id: bookingId,
+          createdAt: new Date().toISOString(),
+          searchData: searchData,
+          passenger: passenger,
+          selected: selected,
+          totalPrice: total
+        };
+
+        try { localStorage.setItem('confirmation', JSON.stringify(confirmation)); }
+        catch (e) { console.warn('Could not save confirmation', e); }
+
+        // Go to confirmation page
+        window.location.href = 'confirmation.html';
+      });
+
+      backBtn.addEventListener('click', function (){
+        // go back to passenger page to edit passenger details
+        window.location.href = 'passenger.html';
+      });
+    });
+  </script>
+</body>
+</html>

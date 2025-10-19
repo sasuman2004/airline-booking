@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="images/airplane.png">
+  <title>Confirmation | SkyFly Airlines</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header>SkyFly Airlines</header>
+  <div class="container">
+    <div class="card" id="mainCard">
+      <h1>Booking Confirmed</h1>
+      <div id="content">
+        <p class="meta">Loading confirmation...</p>
+      </div>
+
+      <div class="actions">
+        <button id="printBtn" class="continue-btn">Print / Save</button>
+        <button id="doneBtn" class="ghost">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+
+    function readJSON(key){ try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
+
+    document.addEventListener('DOMContentLoaded', function(){
+      const content = document.getElementById('content');
+      const printBtn = document.getElementById('printBtn');
+      const doneBtn = document.getElementById('doneBtn');
+
+      const confirmation = readJSON('confirmation');
+      if (!confirmation) {
+        content.innerHTML = '<p class="meta">No confirmation found. If you just booked, please return to the summary page.</p><div style="margin-top:12px"><button id="backToSummary">Go to Summary</button></div>';
+        document.getElementById('backToSummary').addEventListener('click', ()=> window.location.href = 'summary.html');
+        return;
+      }
+
+    const id = (confirmation.id || 'N/A');
+      const date = new Date(confirmation.createdAt || Date.now()).toLocaleString();
+      const pax = (confirmation.searchData && confirmation.searchData.passengers) || 1;
+      const total = (typeof confirmation.totalPrice === 'number') ? confirmation.totalPrice : (confirmation.totalPrice ? Number(confirmation.totalPrice) : null);
+
+      let flightsHtml = '';
+      if (confirmation.selected) {
+        if (confirmation.selected.depart && confirmation.selected.ret) {
+          flightsHtml += renderFlightHtml(confirmation.selected.depart);
+          flightsHtml += renderFlightHtml(confirmation.selected.ret);
+        } else {
+          flightsHtml += renderFlightHtml(confirmation.selected);
+        }
+      }
+
+      function renderFlightHtml(f){
+        if (!f) return '';
+        const flightNo = (f.flightNo || f.flight || '-');
+        const date = (f.departDate || '-');
+        const time = (f.departTime || '-');
+        const dest = (f.destination || '-');
+        const origin = (f.origin || '');
+        const dur = (f.duration || '-');
+        const price = (typeof f.price === 'number') ? f.price : Number(f.price) || 0;
+        const fare = (f.fareType || 'Standard');
+        return `
+          <div class="flight">
+            <div class="left">
+              <div class="title">${flightNo} <span class="fare-badge">${fare}</span></div>
+              <div class="meta">${date} ${time} • ${dur}</div>
+              <div class="meta">From: ${origin || '-'} • To: ${dest}</div>
+            </div>
+            <div class="right">
+              <div class="price">$${price.toFixed(2)}</div>
+            </div>
+          </div>`;
+      }
+
+      const passenger = confirmation.passenger || null;
+
+
+      function passengerHtml(p){
+        if (!p) return '<div class="meta">-</div>';
+        if (Array.isArray(p)) {
+          return p.map((pp, i) => `<div style="margin-top:8px"><strong>Passenger ${i+1}: ${pp.fullName || '-'}</strong></div><div class="meta">Age: ${pp.age || '-'} &nbsp; Contact: ${pp.contact || '-'}</div>`).join('');
+        }
+        return `<div class="meta">${p.fullName || '-'} &nbsp; Age: ${p.age || '-'} &nbsp; Contact: ${p.contact || '-'}</div>`;
+      }
+
+      content.innerHTML = `
+          <div class="row"><div>Booking ID</div><div class="id">${id}</div></div>
+          <div class="meta" style="margin-top:8px">Booked on: ${date}</div>
+          <div style="margin-top:12px">${flightsHtml || '<div class="meta">No flight data</div>'}</div>
+          <div style="margin-top:12px"><strong>Passenger</strong>${passengerHtml(passenger)}</div>
+          <div style="margin-top:12px" class="row"><div class="meta">Passengers</div><div class="meta">${String(pax)}</div></div>
+          <div style="margin-top:8px" class="row"><div class="meta">Total paid</div><div class="meta">${isFinite(total) ? `$${(+total).toFixed(2)}` : '—'}</div></div>
+      `;
+
+      printBtn.addEventListener('click', function(){ window.print(); });
+
+      doneBtn.addEventListener('click', function(){
+        try {
+            localStorage.removeItem('searchData');
+            localStorage.removeItem('selectedFlight');
+            localStorage.removeItem('selectedDepart');
+            localStorage.removeItem('selectedReturn');
+            localStorage.removeItem('passenger');
+        } catch (e) { 
+            console.warn('Could not clear storage', e); 
+        }
+        window.location.href = 'index.html';
+      });
+
+    });
+  </script>
+</body>
+</html>
