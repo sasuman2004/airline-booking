@@ -56,17 +56,33 @@
           const total = Number(confirmation.totalPrice) || 0;
           const passenger = confirmation.passenger;
           const selected = confirmation.selected;
+          // debug: dump confirmation payload to console so we can inspect runtime shape
+          console.debug('confirmation', confirmation);
+          console.debug('selected (in confirmation)', selected);
 
-          const renderFlight = f => {
-              if (!f) return '';
-              const price = Number(f.price) || 0;
+          const renderFlight = raw => {
+              if (!raw) return '';
+              let f = raw;
+              if (typeof f === 'string') {
+                  try { f = JSON.parse(decodeURIComponent(f)); } catch (e) { try { f = JSON.parse(f); } catch(e2) { return ''; } }
+              }
+              if (!f || typeof f !== 'object') return '';
+
+              const flightNo = f.flightNo || f.flight || f.flight_no || '-';
+              const fareType = f.fareType || f.fare || 'Standard';
+              const departDate = f.departDate || f.date || '-';
+              const departTime = f.departTime || f.time || '-';
+              const duration = f.duration || (f.durationHours ? f.durationHours + 'h' : '-');
+              const origin = f.origin || f.from || '-';
+              const destination = f.destination || f.dest || f.to || '-';
+              const price = Number(f.price || f.cost || f.amount) || 0;
+
               return `
                   <div class="flight">
                       <div class="left">
-                          <div class="title">${f.flightNo || f.flight || '-'} 
-                          <span class="fare-badge">${f.fareType || 'Standard'}</span></div>
-                          <div class="meta">${f.departDate || '-'} ${f.departTime || '-'} • ${f.duration || '-'}</div>
-                          <div class="meta">From: ${f.origin || '-'} • To: ${f.destination || '-'}</div>
+                          <div class="title">${flightNo} <span class="fare-badge">${fareType}</span></div>
+                          <div class="meta">${departDate} ${departTime} • ${duration}</div>
+                          <div class="meta">From: ${origin} • To: ${destination}</div>
                       </div>
                       <div class="right">
                           <div class="price">$${price.toFixed(2)}</div>
@@ -76,8 +92,8 @@
           };
 
           const flightHTML = selected
-              ? selected.depart && selected.ret
-                  ? renderFlight(selected.depart) + renderFlight(selected.ret)
+              ? (selected.depart && (selected.ret || selected.return))
+                  ? renderFlight(selected.depart) + renderFlight(selected.ret || selected.return)
                   : renderFlight(selected)
               : '<div class="meta">No flight data</div>';
 
