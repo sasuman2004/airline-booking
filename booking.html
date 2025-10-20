@@ -41,16 +41,16 @@
 
         <label>Trip Type:</label>
         <select id="tripType">
-        <option value="oneway">One Way</option>
-        <option value="round">Round Trip</option>
+            <option value="oneway">One Way</option>
+            <option value="round">Round Trip</option>
         </select>
 
         <label>Departure Date:</label>
         <input type="date" id="departDate">
 
         <div id="returnDateField" style="display:none;">
-        <label>Return Date:</label>
-        <input type="date" id="returnDate">
+            <label>Return Date:</label>
+            <input type="date" id="returnDate">
         </div>
 
         <label>Passengers:</label>
@@ -64,7 +64,6 @@
 
     <script>
         const tripType = document.getElementById('tripType');
-
         const departDate = document.getElementById('departDate');
         const returnDateField = document.getElementById('returnDateField');
         const returnDate = document.getElementById('returnDate');
@@ -73,7 +72,9 @@
         const passengersInput = document.getElementById('passengers');
         const nextBtn = document.getElementById('nextBtn');
 
-        // helper to format a Date to yyyy-mm-dd for the date input min attribute
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
         function toDateInputValue(date) {
             const y = date.getFullYear();
             const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -81,47 +82,37 @@
             return `${y}-${m}-${d}`;
         }
 
-        const today = new Date();
-        today.setHours(0,0,0,0);
-        departDate.setAttribute('min', toDateInputValue(today));
-
-        tripType.addEventListener('change', () => {
-        if (tripType.value === 'round') {
-            returnDateField.style.display = 'block';
-            returnDate.value = '';
-            returnDate.setAttribute('required', 'required');
-            
-            returnDate.setAttribute('min', departDate.value || departDate.getAttribute('min'));
-        } else {
-            returnDateField.style.display = 'none';
-            returnDate.removeAttribute('required');
-            returnDate.removeAttribute('min');
-            returnDate.setCustomValidity('');
+        function setDateLimits() {
+            departDate.setAttribute('min', toDateInputValue(today));
         }
-        });
 
-        departDate.addEventListener('change', () => {
-            if (departDate.value) {
-                returnDate.setAttribute('min', departDate.value);
-                validateReturnAgainstDepart();
+        function toggleReturnField() {
+            if (tripType.value === 'round') {
+                returnDateField.style.display = 'block';
+                returnDate.value = '';
+                returnDate.required = true;
+                returnDate.min = departDate.value || departDate.min;
+            } else {
+                returnDateField.style.display = 'none';
+                returnDate.required = false;
+                returnDate.removeAttribute('min');
+                returnDate.setCustomValidity('');
             }
-        });
+        }
 
-        // validate: return must not be before depart
         function validateReturnAgainstDepart() {
             returnDate.setCustomValidity('');
             departDate.setCustomValidity('');
 
-            if (tripType.value !== 'round') return true; 
+            if (tripType.value !== 'round' || !departDate.value || !returnDate.value) return true;
 
-            if (!departDate.value || !returnDate.value) return true; 
+            const todayStr = toDateInputValue(today);
 
             if (returnDate.value < departDate.value) {
                 returnDate.setCustomValidity('Return date cannot be before the departure date.');
                 return false;
             }
 
-            const todayStr = toDateInputValue(today);
             if (returnDate.value < todayStr) {
                 returnDate.setCustomValidity('Return date cannot be in the past.');
                 return false;
@@ -132,22 +123,20 @@
                 return false;
             }
 
-            // all good
             return true;
         }
 
         function validateDepartureOnly() {
             departDate.setCustomValidity('');
             const todayStr = toDateInputValue(today);
-            if (!departDate.value) return true;
-            if (departDate.value < todayStr) {
-            departDate.setCustomValidity('Departure date cannot be in the past.');
-            return false;
+
+            if (departDate.value && departDate.value < todayStr) {
+                departDate.setCustomValidity('Departure date cannot be in the past.');
+                return false;
             }
             return true;
         }
 
-        // inputs validation for all fields
         function validateAllFields() {
             fromInput.setCustomValidity('');
             toInput.setCustomValidity('');
@@ -155,104 +144,118 @@
             passengersInput.setCustomValidity('');
             returnDate.setCustomValidity('');
 
-            if (!fromInput.value || !fromInput.value.trim()) {
-            fromInput.setCustomValidity('Please enter the departure city.');
-            fromInput.reportValidity();
-            fromInput.focus();
-            return false;
+            if (!fromInput.value.trim()) {
+                fromInput.setCustomValidity('Please enter the departure city.');
+                fromInput.reportValidity();
+                fromInput.focus();
+                return false;
             }
 
-            if (!toInput.value || !toInput.value.trim()) {
-            toInput.setCustomValidity('Please enter the destination city.');
-            toInput.reportValidity();
-            toInput.focus();
-            return false;
+            if (!toInput.value.trim()) {
+                toInput.setCustomValidity('Please enter the destination city.');
+                toInput.reportValidity();
+                toInput.focus();
+                return false;
             }
 
             if (!departDate.value) {
-            departDate.setCustomValidity('Please select a departure date.');
-            departDate.reportValidity();
-            departDate.focus();
-            return false;
+                departDate.setCustomValidity('Please select a departure date.');
+                departDate.reportValidity();
+                departDate.focus();
+                return false;
             }
 
-            const p = Number(passengersInput.value);
-            if (!passengersInput.value || Number.isNaN(p) || p < 1) {
-            passengersInput.setCustomValidity('Please enter at least 1 passenger.');
-            passengersInput.reportValidity();
-            passengersInput.focus();
-            return false;
+            const passengers = Number(passengersInput.value);
+            if (Number.isNaN(passengers) || passengers < 1) {
+                passengersInput.setCustomValidity('Please enter at least 1 passenger.');
+                passengersInput.reportValidity();
+                passengersInput.focus();
+                return false;
             }
 
-            if (tripType.value === 'round') {
-                if (!returnDate.value) {
-                    returnDate.setCustomValidity('Please select a return date.');
-                    returnDate.reportValidity();
-                    returnDate.focus();
-                    return false;
-                }
+            if (tripType.value === 'round' && !returnDate.value) {
+                returnDate.setCustomValidity('Please select a return date.');
+                returnDate.reportValidity();
+                returnDate.focus();
+                return false;
             }
 
             return true;
         }
 
-        // validate on user input
-        returnDate.addEventListener('input', validateReturnAgainstDepart);
-
-        departDate.addEventListener('input', () => {
-        departDate.setCustomValidity('');
-        validateDepartureOnly();
-        validateReturnAgainstDepart();
-        });
-
-        // clear custom validity on other inputs when user types
-        fromInput.addEventListener('input', () => fromInput.setCustomValidity(''));
-        toInput.addEventListener('input', () => toInput.setCustomValidity(''));
-        passengersInput.addEventListener('input', () => passengersInput.setCustomValidity(''));
-
-        nextBtn.addEventListener('click', (e) => {
-            
-        const allPresent = validateAllFields();
-        if (!allPresent) return;
-
-        const departOk = validateDepartureOnly();
-        if (!departOk) {
-            departDate.reportValidity();
-            return;
+        function clearFieldValidity() {
+            [fromInput, toInput, passengersInput, departDate, returnDate].forEach(input => {
+                input.addEventListener('input', () => input.setCustomValidity(''));
+            });
         }
 
-        if (tripType.value === 'round') {
-            if (!returnDate.value) {
-            returnDate.reportValidity();
-            return;
-            }
+        function handleDateEvents() {
+            departDate.addEventListener('change', () => {
+                if (departDate.value) {
+                    returnDate.min = departDate.value;
+                    validateReturnAgainstDepart();
+                }
+            });
 
+            departDate.addEventListener('input', () => {
+                departDate.setCustomValidity('');
+                validateDepartureOnly();
+                validateReturnAgainstDepart();
+            });
 
-            const ok = validateReturnAgainstDepart();
-            if (!ok) {
-            if (departDate.validationMessage) {
-                departDate.reportValidity();
-            } else {
-                returnDate.reportValidity();
-            }
-            return;
-            }
+            returnDate.addEventListener('input', validateReturnAgainstDepart);
         }
 
-        const searchData = {
-            from: fromInput.value.trim(),
-            to: toInput.value.trim(),
-            tripType: tripType.value,
-            departDate: departDate.value,
-            returnDate: returnDate.value || '',
-            passengers: Number(passengersInput.value) || 1
-        };
-        localStorage.setItem('searchData', JSON.stringify(searchData));
-        // next page
-        window.location.href = 'flight.html';
-        });
-        
+        function handleTripTypeChange() {
+            tripType.addEventListener('change', toggleReturnField);
+        }
+
+        function handleSubmit() {
+            nextBtn.addEventListener('click', () => {
+                if (!validateAllFields()) return;
+
+                if (!validateDepartureOnly()) {
+                    departDate.reportValidity();
+                    return;
+                }
+
+                if (tripType.value === 'round') {
+                    if (!returnDate.value) {
+                        returnDate.reportValidity();
+                        return;
+                    }
+                    if (!validateReturnAgainstDepart()) {
+                        if (departDate.validationMessage) departDate.reportValidity();
+                        else returnDate.reportValidity();
+                        return;
+                    }
+                }
+
+                const searchData = {
+                    from: fromInput.value.trim(),
+                    to: toInput.value.trim(),
+                    tripType: tripType.value,
+                    departDate: departDate.value,
+                    returnDate: returnDate.value || '',
+                    passengers: Number(passengersInput.value) || 1
+                };
+
+                localStorage.setItem('searchData', JSON.stringify(searchData));
+                window.location.href = 'flight.html';
+            });
+        }
+
+        function init() {
+            setDateLimits();
+            clearFieldValidity();
+            handleDateEvents();
+            handleTripTypeChange();
+            handleSubmit();
+        }
+
+        init();
     </script>
+
 
 </body>
 </html>

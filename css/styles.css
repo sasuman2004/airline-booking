@@ -5,115 +5,26 @@
 	--card:#ffffff;
 	--muted:#6b7280;
 	--radius:10px;
-	--shadow:0 6px 20px rgba(16,24,40,0.06);
+	--shadow:0 6px 20px rgba(16,24,40,0.06)
 }
 
-/* Global reset and layout */
+/* Reset & base */
 *{box-sizing:border-box}
 ::-webkit-scrollbar{display:none}
-body{
-	font-family:Inter,'Segoe UI',Arial,sans-serif;
-	margin:0;padding:0;
-	color:#111827;
-	background:var(--bg);
-	background-repeat:no-repeat;
-	background-position:center center;
-	background-attachment:fixed;
-	background-size:cover;
-	display:flex;
-	flex-direction:column;
-	align-items:center;
-}
+body{font-family:Inter,'Segoe UI',Arial,sans-serif;margin:0;padding:0;color:#111827;background:var(--bg);background-repeat:no-repeat;background-position:center center;background-attachment:fixed;background-size:cover;display:flex;flex-direction:column;align-items:center}
+body.home{height:100vh;justify-content:center;text-align:center}
+header{background:transparent;width:100%;text-align:center;padding:18px 0;font-weight:600;color:var(--accent);border-bottom:1px solid rgba(15,23,42,0.04)}
 
-/* Home page hero (index.html) keeps centered full-height layout */
-body.home{height:100vh; justify-content:center; text-align:center;}
-
-header{
-	background:transparent;
-	width:100%;
-	text-align:center;
-	padding:18px 0;
-	font-weight:600;
-	color:var(--accent);
-	border-bottom:1px solid rgba(15,23,42,0.04);
-}
-
-/* Progress bar / stepper */
+/* Progress / stepper */
 .progress{display:flex;justify-content:center;margin:22px 0;gap:44px;align-items:center}
 .step{position:relative;text-align:center;color:var(--muted);font-size:0.9rem;min-width:64px}
-/* line thing in t he circle  */
-.step::before{content:'';position:absolute; left:calc(-100% + 12px);top:24px;width:calc(100% - 1px);height:3px;background:rgba(15,23,42,0.06);z-index:0;border-radius:3px;transition:background .22s,opacity .22s}
+/* connector between steps - centered relative to circle */
+.step::before{content:'';position:absolute;left:calc(-150% + 24px);top:35%;transform:translateY(-50%);width:90px;height:3px;background:rgba(15,23,42,0.06);z-index:0;border-radius:3px;transition:background .22s,opacity .22s}
 .step:first-child::before{display:none}
 .step.active{color:var(--accent);font-weight:600}
 .step.completed + .step::before{background:var(--accent);opacity:1}
 .circle{position:relative;width:48px;height:48px;border-radius:50%;background:#eef6ff;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;color:var(--accent);font-weight:700;box-shadow:0 6px 14px rgba(37,99,235,0.06);transition:all .22s;border:1px solid rgba(16,24,40,0.04);z-index:1}
 .step.active .circle{background:var(--accent);color:#fff;box-shadow:0 8px 22px rgba(37,99,235,0.18);transform:scale(1.06)}
-/* completed state — fill with accent gradient but keep the step number visible for context */
-.step.completed .circle{background:var(--accent);color:#fff;box-shadow:0 8px 22px rgba(37,99,235,0.18);border:none}
-
-.container{max-width:980px;margin:0 auto;padding:20px}
-h1{color:var(--accent)}
-.card{background:var(--card);padding:20px;border-radius:var(--radius);box-shadow:var(--shadow)}
-
-/* Form cards */
-.card.form{width:540px}
-@media (max-width:720px){.card.form{width:100%;max-width:460px;padding:18px}}
-/* passenger page used a slightly wider card historically */
-:root{
-	--bg: url('../images/background.png') no-repeat center center fixed;
-	--accent:#2563eb;
-	--accent-2:#34d399;
-	--card:#ffffff;
-	--muted:#6b7280;
-	--radius:10px;
-	--shadow:0 6px 20px rgba(16,24,40,0.06);
-}
-
-*{box-sizing:border-box}
-::-webkit-scrollbar{display:none}
-
-/* Layout & global */
-body{
-	font-family:Inter,'Segoe UI',Arial,sans-serif;
-	margin:0;padding:0;
-	color:#111827;
-	background:var(--bg);
-	background-repeat:no-repeat;
-	background-position:center center;
-	background-attachment:fixed;
-	background-size:cover;
-	display:flex;
-	flex-direction:column;
-	align-items:center;
-}
-
-body.home{
-	height:100vh;
-	justify-content:center;
-	text-align:center;
-}
-
-header{
-	background:transparent;
-	width:100%;
-	text-align:center;
-	padding:18px 0;
-	font-weight:600;
-	color:var(--accent);
-	border-bottom:1px solid rgba(15,23,42,0.04);
-}
-
-/* Progress bar / stepper */
-.progress{display:flex;justify-content:center;margin:22px 0;gap:44px;align-items:center}
-.step{position:relative;text-align:center;color:var(--muted);font-size:0.9rem;min-width:64px}
-/* connector between steps - centered vertically relative to the circle */
-.step::before{content:'';position:absolute; left:calc(-100%); top:24px; width: 76px; height:3px;background:rgba(15,23,42,0.06);z-index:0;border-radius:3px;transition:background .22s,opacity .22s}
-.step:first-child::before{display:none}
-.step.active{color:var(--accent);font-weight:600}
-.step.completed + .step::before{background:var(--accent);opacity:1}
-.circle{position:relative;width:48px;height:48px;border-radius:50%;background:#eef6ff;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;color:var(--accent);font-weight:700;box-shadow:0 6px 14px rgba(37,99,235,0.06);transition:all .22s;border:1px solid rgba(16,24,40,0.04);z-index:1}
-.step.active .circle{background:var(--accent);color:#fff;box-shadow:0 8px 22px rgba(37,99,235,0.18);transform:scale(1.06)}
-/* completed state — fill with accent but keep the step number visible for context */
 .step.completed .circle{background:var(--accent);color:#fff;box-shadow:0 8px 22px rgba(37,99,235,0.18);border:none}
 
 /* Containers & cards */
@@ -124,10 +35,10 @@ h1{color:var(--accent)}
 @media (max-width:720px){.card.form{width:100%;max-width:460px;padding:18px}}
 .card.passenger{width:560px;padding:24px}
 
-/* Form controls */
+/* Forms */
 label{display:block;margin-top:12px;color:#111827;font-weight:600}
-input, select, textarea{width:100%;padding:10px;margin-top:6px;border:1px solid #e6e9ee;border-radius:10px;background:#fff}
-input:focus, select:focus, textarea:focus{outline:2px solid rgba(37,99,235,0.12);border-color:rgba(37,99,235,0.25);box-shadow:0 6px 18px rgba(37,99,235,0.04)}
+input,select,textarea{width:100%;padding:10px;margin-top:6px;border:1px solid #e6e9ee;border-radius:10px;background:#fff}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(37,99,235,0.12);border-color:rgba(37,99,235,0.25);box-shadow:0 6px 18px rgba(37,99,235,0.04)}
 
 /* Buttons */
 button{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:10px 12px;cursor:pointer;font-weight:600}
@@ -137,7 +48,7 @@ button:active{transform:translateY(1px)}
 
 .passenger-note{font-size:0.85rem;color:var(--muted);margin-top:8px}
 
-/* Flight card improvements */
+/* Flights */
 .flight{display:flex;align-items:flex-start;justify-content:space-between;border:1px solid #eef2ff;padding:14px;border-radius:10px;margin-bottom:12px;background:linear-gradient(180deg,#fff,#fbfdff)}
 .flight .left{flex:1;padding-right:12px}
 .flight .right{width:140px;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
@@ -152,7 +63,7 @@ button:active{transform:translateY(1px)}
 
 /* Grid & action rows */
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.continue-row{display:flex;justify-content:center;align-items: center; margin-top:18px}
+.continue-row{display:flex;justify-content:center;align-items:center;margin-top:18px}
 .continue-btn{padding:10px 16px;border-radius:10px;border:none;background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 6px 14px rgba(37,99,235,0.08)}
 .continue-btn[disabled]{opacity:0.5;cursor:not-allowed}
 
@@ -167,17 +78,16 @@ button:active{transform:translateY(1px)}
 
 .container-narrow{max-width:760px;margin:28px auto;padding:0 18px}
 
-/* Confirmation page tweaks: give the confirmation card more breathing room */
+/* confirmation tweaks */
 #mainCard{max-width:900px;margin:20px auto;padding:30px;border-radius:12px}
 #content{margin-top:10px}
 #content .meta{margin-top:10px;line-height:1.6}
 #content .flight{padding:14px;border-radius:10px;margin-bottom:12px}
 #content .row{margin-top:10px}
 
-/* Passenger form specifics */
+/* passenger specifics */
 .passenger-block{margin-top:12px}
 .passenger-block h3{margin:4px 0}
-.error{color:#d9534f;font-size:0.9rem;margin-top:6px;min-height:18px;display:block}
 .note{font-size:0.9rem;color:var(--muted);margin-top:8px}
 
 @media(max-width:720px){
@@ -187,5 +97,4 @@ button:active{transform:translateY(1px)}
 	header{font-size:1.1rem}
 }
 
-/* Utility */
 .hidden{display:none}
